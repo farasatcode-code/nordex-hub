@@ -1,16 +1,18 @@
+import PageHero from "@/components/PageHero";
+
+const CONTACT_HERO_ICONS = [
+  "fas fa-envelope",
+  "fas fa-phone-alt",
+  "fas fa-map-marker-alt",
+  "fas fa-comments",
+];
+
 export default function ContactHero() {
   return (
-    <section className="container-fluid page-header contact-hero py-5">
-      <div className="container text-center py-5">
-        <h1 className="display-2 text-white mb-4 animated slideInDown">
-          Let&apos;s Discuss Your Next Project
-        </h1>
-        <p className="contact-hero-subtitle text-white mb-0 animated slideInDown">
-          Whether you are planning custom software development, upgrading your IT
-          infrastructure, or submitting a public sector requirement, our leadership
-          team is ready to connect.
-        </p>
-      </div>
-    </section>
+    <PageHero
+      title="Let's Build Something Together"
+      subtitle="Have a project or a question? Reach out and our team will get back to you shortly."
+      icons={CONTACT_HERO_ICONS}
+    />
   );
 }

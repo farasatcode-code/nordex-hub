@@ -3,9 +3,12 @@
 import { useId, useState } from "react";
 
 import {
-  CONTACT_INFO,
   INQUIRY_SERVICES,
+  OFFICIAL_INQUIRY_EMAIL,
+  PHONE_ERROR_MESSAGE,
   createEmptyInquiry,
+  isValidPakistaniPhone,
+  sanitizePhoneInput,
   submitInquiry,
 } from "@/lib/inquiry";
 
@@ -14,15 +17,26 @@ export default function InquiryForm({ source = "contact-modal", compact = false 
   const [values, setValues] = useState(() => createEmptyInquiry(source));
   const [status, setStatus] = useState("idle");
   const [error, setError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
 
   const updateField = (field) => (event) => {
-    const { value } = event.target;
+    const value = field === "phone" ? sanitizePhoneInput(event.target.value) : event.target.value;
 
     setValues((current) => ({ ...current, [field]: value }));
     setError("");
 
+    if (field === "phone") {
+      setPhoneError((current) => (isValidPakistaniPhone(value) ? "" : current));
+    }
+
     if (status !== "idle") {
       setStatus("idle");
+    }
+  };
+
+  const handlePhoneBlur = () => {
+    if (!isValidPakistaniPhone(values.phone)) {
+      setPhoneError(PHONE_ERROR_MESSAGE);
     }
   };
 
@@ -30,14 +44,29 @@ export default function InquiryForm({ source = "contact-modal", compact = false 
     event.preventDefault();
 
     if (!values.email.trim() || !values.phone.trim()) {
+      if (!values.phone.trim()) {
+        setPhoneError(PHONE_ERROR_MESSAGE);
+      }
       setError("Email Address and Phone / WhatsApp Number are required.");
       return;
     }
 
+    if (!isValidPakistaniPhone(values.phone)) {
+      setPhoneError(PHONE_ERROR_MESSAGE);
+      return;
+    }
+
+    setPhoneError("");
     setStatus("sending");
     setError("");
 
-    await submitInquiry({ ...values, source });
+    const result = await submitInquiry({ ...values, source });
+
+    if (!result?.ok) {
+      setStatus("idle");
+      setPhoneError(result?.error || PHONE_ERROR_MESSAGE);
+      return;
+    }
 
     setStatus("sent");
     setValues(createEmptyInquiry(source));
@@ -50,9 +79,9 @@ export default function InquiryForm({ source = "contact-modal", compact = false 
     >
       {status === "sent" ? (
         <div className="inquiry-alert inquiry-alert--success" role="status">
-          <i className="fa fa-check-circle me-2" aria-hidden="true" />
-          Thank you. WhatsApp should open with your inquiry details. If it does
-          not, message us directly at {CONTACT_INFO.phone}.
+          <i className="fa fa-envelope me-2" aria-hidden="true" />
+          Thank you. Your email app should open with your inquiry details. If it
+          does not, email us directly at {OFFICIAL_INQUIRY_EMAIL}.
         </div>
       ) : null}
 
@@ -120,14 +149,24 @@ export default function InquiryForm({ source = "contact-modal", compact = false 
           <input
             id={`${formId}-phone`}
             type="tel"
-            className="form-control inquiry-control"
+            className={`form-control inquiry-control${phoneError ? " is-invalid" : ""}`}
             name="phone"
             autoComplete="tel"
+            inputMode="tel"
+            maxLength={13}
             placeholder="0311 8608350"
             required
             value={values.phone}
             onChange={updateField("phone")}
+            onBlur={handlePhoneBlur}
+            aria-invalid={phoneError ? true : undefined}
+            aria-describedby={phoneError ? `${formId}-phone-error` : undefined}
           />
+          {phoneError ? (
+            <p id={`${formId}-phone-error`} className="inquiry-field-error" role="alert">
+              {phoneError}
+            </p>
+          ) : null}
         </div>
 
         <div className="col-12">
