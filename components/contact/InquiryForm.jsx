@@ -64,7 +64,7 @@ export default function InquiryForm({ source = "contact-modal", compact = false 
 
     if (!result?.ok) {
       setStatus("idle");
-      setPhoneError(result?.error || PHONE_ERROR_MESSAGE);
+      setError(result?.error || "Unable to send your inquiry right now. Please try again.");
       return;
     }
 
@@ -79,9 +79,9 @@ export default function InquiryForm({ source = "contact-modal", compact = false 
     >
       {status === "sent" ? (
         <div className="inquiry-alert inquiry-alert--success" role="status">
-          <i className="fa fa-envelope me-2" aria-hidden="true" />
-          Thank you. Your email app should open with your inquiry details. If it
-          does not, email us directly at {OFFICIAL_INQUIRY_EMAIL}.
+          <i className="fa fa-check-circle me-2" aria-hidden="true" />
+          Thank you. Your inquiry has been sent. We will get back to you shortly.
+          If you need immediate assistance, email us at {OFFICIAL_INQUIRY_EMAIL}.
         </div>
       ) : null}
 
@@ -93,6 +93,28 @@ export default function InquiryForm({ source = "contact-modal", compact = false 
       ) : null}
 
       <div className="row g-3">
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            left: "-10000px",
+            top: "auto",
+            width: "1px",
+            height: "1px",
+            overflow: "hidden",
+          }}
+        >
+          <label htmlFor={`${formId}-website`}>Website</label>
+          <input
+            id={`${formId}-website`}
+            type="text"
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            value={values.website}
+            onChange={updateField("website")}
+          />
+        </div>
         <div className="col-12 col-md-6">
           <label className="form-label inquiry-label" htmlFor={`${formId}-name`}>
             Full Name
