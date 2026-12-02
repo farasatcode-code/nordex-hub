@@ -1,0 +1,15 @@
+inquiry validation failed: honeypot {
+  receivedFields: [
+    'source',
+    'fullName',
+    'website',
+    'companyWebsite',
+    'details',
+    'service',
+    'phone',
+    'organization',
+    'email'
+  ],
+  honeypot: 'autofilled',
+  phone: '03001234567'
+}

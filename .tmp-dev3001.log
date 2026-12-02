@@ -1,0 +1,18 @@
+
+> nordexhub@1.0.0 dev
+> next dev --port 3001
+
+   ▲ Next.js 15.5.27
+   - Local:        http://localhost:3001
+   - Network:      http://192.168.1.8:3001
+   - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Ready in 5.7s
+ ○ Compiling /api/inquiry ...
+ ✓ Compiled /api/inquiry in 1990ms (313 modules)
+inquiry route hit
+Resend inquiry success: { status: 200, id: '01a23788-3db7-7be1-ac10-9d2d7b2faa38' }
+ POST /api/inquiry 200 in 4342ms
+inquiry route hit
+ POST /api/inquiry 400 in 76ms

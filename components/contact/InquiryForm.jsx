@@ -20,7 +20,8 @@ export default function InquiryForm({ source = "contact-modal", compact = false 
   const [phoneError, setPhoneError] = useState("");
 
   const updateField = (field) => (event) => {
-    const value = field === "phone" ? sanitizePhoneInput(event.target.value) : event.target.value;
+    const rawValue = event.target.value;
+    const value = field === "phone" ? sanitizePhoneInput(rawValue) : rawValue;
 
     setValues((current) => ({ ...current, [field]: value }));
     setError("");
@@ -104,13 +105,13 @@ export default function InquiryForm({ source = "contact-modal", compact = false 
             overflow: "hidden",
           }}
         >
-          <label htmlFor={`${formId}-website`}>Website</label>
+          <label htmlFor={`${formId}-company-website`}>Company Website</label>
           <input
-            id={`${formId}-website`}
+            id={`${formId}-company-website`}
             type="text"
-            name="website"
+            name="companyWebsite"
             tabIndex={-1}
-            autoComplete="off"
+            autoComplete="new-password"
             value={values.website}
             onChange={updateField("website")}
           />
@@ -175,8 +176,8 @@ export default function InquiryForm({ source = "contact-modal", compact = false 
             name="phone"
             autoComplete="tel"
             inputMode="tel"
-            maxLength={13}
-            placeholder="0311 8608350"
+            maxLength={17}
+            placeholder="0300 1234567 or +923001234567"
             required
             value={values.phone}
             onChange={updateField("phone")}

@@ -12,10 +12,15 @@ type InquiryPayload = {
   details?: string;
   source?: string;
   website?: string;
+  companyWebsite?: string;
 };
 
-function sanitizePhone(value: unknown) {
-  return String(value ?? "").replace(/[\s-]/g, "");
+function normalizePhone(value: unknown) {
+  let digits = String(value ?? "").replace(/\D/g, "");
+  if (digits.startsWith("0092")) digits = digits.slice(2);
+  if (digits.startsWith("92") && digits.length === 12) digits = `0${digits.slice(2)}`;
+  if (digits.startsWith("3") && digits.length === 10) digits = `0${digits}`;
+  return digits;
 }
 
 function asText(value: unknown, maxLength: number) {
@@ -32,6 +37,7 @@ function escapeHtml(value: string) {
 }
 
 export async function POST(request: Request) {
+  console.log("inquiry route hit");
   let payload: InquiryPayload;
   try {
     payload = (await request.json()) as InquiryPayload;
@@ -42,17 +48,24 @@ export async function POST(request: Request) {
   const fullName = asText(payload.fullName, 120);
   const organization = asText(payload.organization, 160);
   const email = asText(payload.email, 254).toLowerCase();
-  const phone = sanitizePhone(payload.phone);
+  const rawPhone = asText(payload.phone, 40);
+  const phone = normalizePhone(rawPhone);
   const service = asText(payload.service, 160);
   const details = asText(payload.details, 4000);
   const source = asText(payload.source, 80) || "Website";
-  const website = asText(payload.website, 200);
+  const honeypot = asText(payload.companyWebsite || payload.website, 200);
+  const receivedFields = Object.keys(payload ?? {});
 
-  if (website) {
-    return NextResponse.json({ ok: true });
+  if (honeypot.trim()) {
+    console.warn("inquiry validation failed: honeypot", { receivedFields, honeypot, phone: rawPhone });
+    return NextResponse.json(
+      { ok: false, error: "Spam check failed. Please refresh the page and try again." },
+      { status: 400 },
+    );
   }
 
   if (!email || !EMAIL_PATTERN.test(email)) {
+    console.warn("inquiry validation failed: email", { receivedFields, phone: rawPhone, honeypot });
     return NextResponse.json(
       { ok: false, error: "A valid email address is required." },
       { status: 400 },
@@ -60,8 +73,12 @@ export async function POST(request: Request) {
   }
 
   if (!PAKISTANI_PHONE_PATTERN.test(phone)) {
+    console.warn("inquiry validation failed: phone", { receivedFields, phone: rawPhone, normalizedPhone: phone, honeypot });
     return NextResponse.json(
-      { ok: false, error: "Please enter a valid phone number (e.g. 03001234567)." },
+      {
+        ok: false,
+        error: "Please enter a valid Pakistani phone number (03001234567, 0300-1234567, +923001234567).",
+      },
       { status: 400 },
     );
   }
@@ -130,38 +147,52 @@ export async function POST(request: Request) {
       }),
     });
   } catch (error) {
-    console.error("Resend inquiry request failed:", error);
+    console.error("Resend inquiry request failed:", {
+      message: error instanceof Error ? error.message : String(error),
+    });
     return NextResponse.json(
       { ok: false, error: "Unable to send inquiry right now. Please try again later." },
       { status: 502 },
     );
   }
 
-  let data: { message?: string; error?: string; name?: string } | null = null;
+  let data: { id?: string; message?: string; name?: string; statusCode?: number } | null = null;
   let rawBody = "";
   try {
     rawBody = await resendResponse.text();
-    data = rawBody ? (JSON.parse(rawBody) as { message?: string; error?: string; name?: string }) : null;
+    data = rawBody
+      ? (JSON.parse(rawBody) as { id?: string; message?: string; name?: string; statusCode?: number })
+      : null;
   } catch {
     console.error("Resend inquiry non-JSON response:", {
       status: resendResponse.status,
       body: rawBody.slice(0, 500),
     });
-  }
-
-  if (!resendResponse.ok) {
-    console.error("Resend inquiry error:", {
-      status: resendResponse.status,
-      ok: resendResponse.ok,
-      name: data?.name ?? null,
-      message: data?.message ?? null,
-      error: data?.error ?? null,
-    });
     return NextResponse.json(
       { ok: false, error: "Unable to send inquiry right now. Please try again later." },
       { status: 502 },
     );
   }
 
-  return NextResponse.json({ ok: true });
+  if (resendResponse.status !== 200 || !data?.id) {
+    console.error("Resend inquiry error:", {
+      status: resendResponse.status,
+      id: data?.id ?? null,
+      name: data?.name ?? null,
+      message: data?.message ?? null,
+      statusCode: data?.statusCode ?? null,
+      body: rawBody.slice(0, 500),
+    });
+    return NextResponse.json(
+      {
+        ok: false,
+        error: data?.message || "Unable to send inquiry right now. Please try again later.",
+        resend: { status: resendResponse.status, name: data?.name ?? null, message: data?.message ?? null },
+      },
+      { status: 502 },
+    );
+  }
+
+  console.log("Resend inquiry success:", { status: resendResponse.status, id: data.id });
+  return NextResponse.json({ ok: true, id: data.id });
 }
