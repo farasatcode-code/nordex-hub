@@ -67,7 +67,7 @@ export async function POST(request: Request) {
   }
 
   const apiKey = process.env.RESEND_API_KEY;
-  const toEmail = process.env.INQUIRY_TO_EMAIL || "Info@nordexhub.com";
+  const toEmail = process.env.INQUIRY_TO_EMAIL || "farasat.code@gmail.com";
   const fromEmail =
     process.env.INQUIRY_FROM_EMAIL || "Nordex Hub Website <onboarding@resend.dev>";
 
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
       {
         ok: false,
         error:
-          "Email service is not configured. Please email us directly at Info@nordexhub.com.",
+          "Email service is not configured. Please email us directly at farasat.code@gmail.com.",
       },
       { status: 503 },
     );
